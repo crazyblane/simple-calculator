@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Calculator</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; margin: 0; font-family: system-ui, sans-serif;
+    background: #f2f2f7;
+  }
+  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; } }
+  .calc {
+    background: #fff; border-radius: 16px; padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.12); width: 280px;
+  }
+  @media (prefers-color-scheme: dark) { .calc { background: #2c2c2e; } }
+  #display {
+    width: 100%; height: 56px; font-size: 2rem; text-align: right;
+    border: none; background: transparent; color: inherit;
+    margin-bottom: 12px; box-sizing: border-box; padding: 0 8px;
+  }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  button {
+    height: 56px; font-size: 1.25rem; border: none; border-radius: 10px;
+    background: #e5e5ea; cursor: pointer; transition: filter .1s;
+  }
+  @media (prefers-color-scheme: dark) { button { background: #3a3a3c; color: #fff; } }
+  button:active { filter: brightness(.85); }
+  .op { background: #ff9f0a; color: #fff; }
+  .wide { grid-column: span 2; }
+</style>
+</head>
+<body>
+<div class="calc">
+  <input id="display" value="0" readonly aria-label="calculator display">
+  <div class="keys">
+    <button data-act="clear">C</button>
+    <button data-act="sign">±</button>
+    <button data-act="pct">%</button>
+    <button class="op" data-op="/">÷</button>
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="*">×</button>
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="-">−</button>
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+">+</button>
+    <button class="wide" data-num="0">0</button>
+    <button data-num=".">.</button>
+    <button class="op" data-act="eq">=</button>
+  </div>
+</div>
+<script>
+const display = document.getElementById('display');
+let current = '0', prev = null, op = null, fresh = true;
+
+function fmt(n) {
+  const s = Number(n.toPrecision(12)).toString();
+  return s.length > 14 ? Number(n).toExponential(6) : s;
+}
+function apply() {
+  if (op === null || prev === null) return;
+  const a = parseFloat(prev), b = parseFloat(current);
+  let r = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : b === 0 ? NaN : a / b;
+  current = Number.isNaN(r) ? 'Error' : fmt(r);
+  prev = null; op = null;
+}
+document.querySelector('.keys').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.num !== undefined) {
+    if (t.dataset.num === '.' && current.includes('.') && !fresh) return;
+    current = fresh ? (t.dataset.num === '.' ? '0.' : t.dataset.num) : current + t.dataset.num;
+    fresh = false;
+  } else if (t.dataset.op) {
+    apply();
+    prev = current; op = t.dataset.op; fresh = true;
+  } else if (t.dataset.act === 'eq') {
+    apply(); fresh = true;
+  } else if (t.dataset.act === 'clear') {
+    current = '0'; prev = null; op = null; fresh = true;
+  } else if (t.dataset.act === 'sign') {
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+  } else if (t.dataset.act === 'pct') {
+    current = fmt(parseFloat(current) / 100);
+  }
+  display.value = current;
+});
+</script>
+</body>
+</html>
